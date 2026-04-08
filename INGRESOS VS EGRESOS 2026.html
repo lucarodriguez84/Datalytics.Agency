@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datalytics — Calculadora de Ganancias Anual</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08090f;--bg2:#0e1020;--bg3:#141628;--card:#111327;
+  --border:#1e2240;--text:#e8eaf6;--muted:#6b7280;
+  --pink:#ff2d9b;--orange:#ff6b35;--cyan:#00c8ff;
+  --green:#4ade80;--red:#ff4d6d;--amber:#ffaa40;--purple:#a78bfa;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:#1e2240;border-radius:3px}
+
+/* HEADER */
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 28px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.logo-name{font-size:20px;font-weight:700;background:linear-gradient(135deg,#ff2d9b,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hbadge{font-size:11px;padding:3px 10px;border-radius:20px;background:rgba(255,45,155,.15);color:#ff9fd0;border:1px solid rgba(255,45,155,.25)}
+header .fecha{font-size:12px;color:var(--muted);margin-left:auto}
+
+/* LAYOUT */
+.layout{display:flex;min-height:calc(100vh - 53px)}
+.sidebar{width:190px;background:var(--bg2);border-right:1px solid var(--border);padding:10px 0;flex-shrink:0;position:sticky;top:53px;height:calc(100vh - 53px);overflow-y:auto}
+.sidebar .sep{padding:10px 16px 4px;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:#374165;font-weight:600}
+.sidebar button{display:block;width:100%;padding:9px 16px;font-size:13px;border:none;background:transparent;cursor:pointer;text-align:left;color:var(--muted);border-left:3px solid transparent;font-family:inherit;transition:all .15s}
+.sidebar button:hover{background:var(--bg3);color:var(--text)}
+.sidebar button.active{background:rgba(255,45,155,.08);color:#ff9fd0;font-weight:600;border-left:3px solid var(--pink)}
+.main{flex:1;padding:22px;background:var(--bg);overflow-x:hidden}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px}
+.card h3{font-size:11px;font-weight:600;color:#4a5280;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.7px}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px;text-align:center}
+.metric .lbl{font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.metric .val{font-size:18px;font-weight:700;line-height:1.2}
+.cg{background:linear-gradient(135deg,#ff2d9b,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cr{color:var(--red)}.cb{color:var(--cyan)}.ca{color:var(--amber)}.cw{color:var(--text)}.cv{color:var(--green)}
+
+/* INPUTS */
+.row-inp{display:flex;gap:8px;align-items:center;margin-bottom:7px}
+.inp-text{flex:1;padding:8px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:#0c0e1e;outline:none;font-family:inherit}
+.inp-text:focus{border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,45,155,.12)}
+.inp-num{width:150px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:#0c0e1e;outline:none;font-family:inherit;text-align:right}
+.inp-num:focus{border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,45,155,.12)}
+.inp-sm{width:90px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;font-size:13px;color:var(--text);background:#0c0e1e;outline:none;font-family:inherit;text-align:right}
+.inp-sm:focus{border-color:var(--cyan)}
+
+/* BUTTONS */
+.btn-add{padding:6px 13px;font-size:12px;border:1px dashed #2a2f55;border-radius:8px;background:transparent;cursor:pointer;color:var(--muted);margin-top:6px;font-family:inherit;transition:all .15s}
+.btn-add:hover{border-color:var(--pink);color:#ff9fd0;background:rgba(255,45,155,.06)}
+.btn-del{width:28px;height:28px;border:none;background:none;cursor:pointer;color:var(--red);border-radius:5px;font-size:13px;flex-shrink:0;transition:background .15s}
+.btn-del:hover{background:rgba(255,77,109,.15)}
+.btn-next{width:100%;padding:10px;font-size:13px;font-weight:700;border:none;border-radius:10px;background:linear-gradient(135deg,#ff2d9b,#ff6b35);color:#fff;cursor:pointer;margin-top:10px;font-family:inherit;letter-spacing:.3px}
+.btn-nav{padding:6px 13px;font-size:12px;border:1px solid var(--border);border-radius:7px;background:var(--bg3);cursor:pointer;color:var(--muted);font-family:inherit;transition:all .15s}
+.btn-nav:hover{border-color:var(--pink);color:#ff9fd0}
+.btn-anual{padding:7px 14px;font-size:12px;font-weight:600;border:none;border-radius:7px;background:linear-gradient(135deg,#ff2d9b,#ff6b35);color:#fff;cursor:pointer;margin-left:auto}
+
+/* TABS */
+.tabs{display:flex;gap:2px;background:var(--bg3);border-radius:8px;padding:3px;margin-bottom:14px}
+.tab{flex:1;padding:7px;font-size:12px;border:none;background:transparent;border-radius:6px;cursor:pointer;color:var(--muted);font-family:inherit;transition:all .15s}
+.tab.active{background:var(--card);color:#ff9fd0}
+.sub{display:none}.sub.active{display:block}
+
+/* MISC */
+.mnav{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.mnav h2{font-size:17px;font-weight:700;background:linear-gradient(135deg,#ff2d9b,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-right:4px}
+.infobox{background:rgba(0,200,255,.07);border:1px solid rgba(0,200,255,.18);border-radius:8px;padding:9px 13px;font-size:12px;color:#7dd8f5;margin-bottom:12px}
+.frow{display:flex;gap:8px;align-items:center;margin-bottom:9px}
+.frow label{font-size:13px;color:var(--muted);min-width:220px}
+.divider{border:none;border-top:1px solid var(--border);margin:12px 0}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.bb{background:rgba(0,200,255,.12);color:#7dd8f5;border:1px solid rgba(0,200,255,.2)}
+.bg{background:rgba(74,222,128,.1);color:#86efac;border:1px solid rgba(74,222,128,.2)}
+.bp{background:rgba(167,139,250,.12);color:#c4a0ff;border:1px solid rgba(167,139,250,.2)}
+.ba{background:rgba(255,170,64,.1);color:#ffcc80;border:1px solid rgba(255,170,64,.2)}
+.socio-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.scard{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center}
+.scard .sn{font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px}
+.scard .sv{font-size:20px;font-weight:700;margin-bottom:7px}
+.legend{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:9px}
+.legend span{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.legend i{width:10px;height:10px;border-radius:2px;flex-shrink:0;display:inline-block}
+.cw-wrap{position:relative;width:100%}
+.wfbox{margin-top:12px;padding:13px 16px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+.wfbox.pos{background:rgba(255,45,155,.07);border:1px solid rgba(255,45,155,.18)}
+.wfbox.neg{background:rgba(255,77,109,.07);border:1px solid rgba(255,77,109,.18)}
+.wfl{font-size:13px;font-weight:600}
+.wfl.pos{color:#ff9fd0}.wfl.neg{color:#ff6b6b}
+.wfs{font-size:11px;margin-top:2px;color:var(--muted)}
+.wfa{font-size:24px;font-weight:700}
+.wfa.pos{background:linear-gradient(135deg,#ff2d9b,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.wfa.neg{color:var(--red)}
+.copybox{display:flex;align-items:center;gap:8px;margin-bottom:14px;background:rgba(255,170,64,.05);border:1px solid rgba(255,170,64,.15);border-radius:8px;padding:9px 13px;font-size:12px;color:#ffcc80;flex-wrap:wrap}
+.copybox select{padding:5px 9px;border:1px solid rgba(255,170,64,.3);border-radius:6px;font-size:12px;background:#0c0e1e;color:var(--text);outline:none;font-family:inherit}
+.copybox button{padding:5px 13px;font-size:12px;border:none;border-radius:6px;background:linear-gradient(135deg,#ff2d9b,#ff6b35);cursor:pointer;color:#fff;font-weight:600;font-family:inherit}
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:13px}
+table th{padding:8px 10px;color:#4a5280;font-weight:500;border-bottom:1px solid var(--border);font-size:11px;text-align:left;text-transform:uppercase;letter-spacing:.4px}
+table td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+table tbody tr:last-child td{font-weight:700;background:rgba(255,45,155,.05);border-top:1px solid rgba(255,45,155,.15)}
+/* ANUAL TABLE */
+.at{width:100%;border-collapse:collapse;font-size:12px}
+.at th{padding:7px 9px;background:var(--bg3);border:1px solid var(--border);color:#4a5280;text-align:right;white-space:nowrap;font-size:11px}
+.at th:first-child{text-align:left;color:#9ba4c7}
+.at td{padding:6px 9px;border:1px solid var(--border);text-align:right;white-space:nowrap;color:var(--text)}
+.at td:first-child{text-align:left;font-weight:500;color:#9ba4c7}
+.at .tr td{background:rgba(255,45,155,.07);font-weight:700;color:#ff9fd0}
+.at .sr td{background:var(--bg3);color:var(--muted)}
+.at .neg{color:var(--red)}
+.gbar{height:2px;background:linear-gradient(90deg,#ff2d9b,#ff6b35);border-radius:2px;margin-bottom:18px;opacity:.5}
+</style>
+</head>
+<body>
+
+<header>
+  <!-- Logo SVG Datalytics -->
+  <svg width="34" height="34" viewBox="0 0 80 80" fill="none">
+    <defs>
+      <linearGradient id="lg1" x1="0" y1="80" x2="80" y2="0"><stop offset="0%" stop-color="#ff2d9b"/><stop offset="100%" stop-color="#ff8c00"/></linearGradient>
+      <linearGradient id="lg2" x1="0" y1="0" x2="60" y2="60"><stop offset="0%" stop-color="#00c8ff"/><stop offset="100%" stop-color="#0060ff"/></linearGradient>
+    </defs>
+    <path d="M18 10H38Q62 10 62 40Q62 70 38 70H18Z" fill="url(#lg1)"/>
+    <circle cx="38" cy="40" r="4" fill="url(#lg2)"/>
+    <line x1="38" y1="40" x2="38" y2="21" stroke="url(#lg2)" stroke-width="2.2"/>
+    <circle cx="38" cy="19" r="3.5" fill="url(#lg2)"/>
+    <line x1="38" y1="40" x2="18" y2="30" stroke="#00c8ff" stroke-width="2.2"/>
+    <circle cx="16" cy="28" r="3.5" fill="#00c8ff"/>
+    <line x1="38" y1="40" x2="57" y2="26" stroke="url(#lg2)" stroke-width="2.2"/>
+    <circle cx="59" cy="24" r="3" stroke="#fff" stroke-width="2" fill="none"/>
+    <line x1="38" y1="40" x2="57" y2="54" stroke="url(#lg2)" stroke-width="2.2"/>
+    <circle cx="59" cy="56" r="3" stroke="#fff" stroke-width="2" fill="none"/>
+    <line x1="38" y1="40" x2="23" y2="63" stroke="#00c8ff" stroke-width="2.2"/>
+    <circle cx="21" cy="65" r="3.5" fill="#00c8ff"/>
+  </svg>
+  <span class="logo-name">Datalytics</span>
+  <span class="hbadge">Panel Financiero</span>
+  <span class="fecha" id="fecha"></span>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="sep">Meses</div>
+  </nav>
+  <main class="main" id="main"></main>
+</div>
+
+<script>
+// ── CONSTANTES ──────────────────────────────────────────────
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+               'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+const COL = {
+  ingresos:'#ff2d9b', gastos:'#ff4d6d',
+  s1:'#00c8ff',       s2util:'#ffaa40',
+  s2prest:'#a78bfa',  empresa:'#4ade80'
+};
+const PAL = ['#00c8ff','#ff2d9b','#ffaa40','#a78bfa','#4ade80','#ff6b35','#38bdf8','#f472b6'];
+const GRID = 'rgba(255,255,255,.04)';
+const TICK = '#374165';
+
+let charts = {};
+let currentMonth = 0;
+
+// ── ESTADO ──────────────────────────────────────────────────
+const state = {
+  s1n: 'Socio 1',
+  s2n: 'Socio 2',
+  presMonto: 30000000,
+  meses: Array.from({length:12}, (_,i) => ({
+    gastos: [
+      {n:'Arriendo oficina', v:2500000},
+      {n:'Nomina',           v:5000000},
+      {n:'Servicios',        v:300000}
+    ],
+    clientes: [
+      {n:'Cliente A', v:3000000},
+      {n:'Cliente B', v:2500000},
+      {n:'Cliente C', v:1800000}
+    ],
+    presMes: i + 1
+  }))
+};
+
+// ── UTILS ────────────────────────────────────────────────────
+const fmt = n => {
+  const abs = Math.abs(Math.round(n));
+  return (n < 0 ? '-' : '') + '$' + abs.toLocaleString('es-CO');
+};
+
+// Formatea número como moneda para mostrar en input
+const fmtCur = v => '$' + (Math.round(parseFloat(v) || 0)).toLocaleString('es-CO');
+
+// Extrae número desde string con $ y puntos
+const parseCur = s => parseFloat(String(s).replace(/[^\d]/g, '')) || 0;
+
+// Adjunta comportamiento de moneda a un input de texto
+function currencyInput(el, onChange) {
+  el.value = fmtCur(el.dataset.raw || 0);
+  el.addEventListener('focus', function() {
+    // Al hacer foco, mostrar solo números para editar fácilmente
+    const raw = parseCur(this.value);
+    this.value = raw === 0 ? '' : String(raw);
+  });
+  el.addEventListener('input', function() {
+    const raw = parseCur(this.value);
+    el.dataset.raw = raw;
+    onChange(raw);
+  });
+  el.addEventListener('blur', function() {
+    const raw = parseCur(this.value);
+    el.dataset.raw = raw;
+    this.value = fmtCur(raw);
+    onChange(raw);
+  });
+}
+
+// ── CÁLCULO ──────────────────────────────────────────────────
+function calcMes(m) {
+  const mes      = state.meses[m];
+  const ingresos = mes.clientes.reduce((a,c) => a + c.v, 0);
+  const gastosT  = mes.gastos.reduce((a,g) => a + g.v, 0);
+  const s1       = ingresos * 0.30;
+  const utilNeta = ingresos - gastosT - s1;
+  const s2util   = Math.max(utilNeta, 0) * 0.10;
+  const cuota    = state.presMonto / 8;
+  const pm       = Math.min(Math.max(parseInt(mes.presMes) || 0, 0), 8);
+  const s2prest  = (pm >= 1 && pm <= 8) ? cuota : 0;
+  const empresa  = utilNeta - s2util - s2prest;
+  return {ingresos, gastosT, s1, utilNeta, s2util, s2prest, empresa, cuota, pm};
+}
+
+// ── SIDEBAR ──────────────────────────────────────────────────
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = '<div class="sep">Meses</div>';
+  MESES.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.textContent = m;
+    b.onclick = () => gotoMonth(i);
+    if (i === 0) b.classList.add('active');
+    sb.appendChild(b);
+  });
+  const sep2 = document.createElement('div');
+  sep2.className = 'sep'; sep2.style.marginTop = '8px'; sep2.textContent = 'Resumen';
+  sb.appendChild(sep2);
+  const ba = document.createElement('button');
+  ba.textContent = 'Vista Anual';
+  ba.onclick = () => gotoMonth(12);
+  sb.appendChild(ba);
+}
+
+function gotoMonth(m) {
+  currentMonth = m;
+  document.querySelectorAll('.sidebar button').forEach((b,i) => b.classList.toggle('active', i === m));
+  renderMain();
+}
+
+function renderMain() {
+  if (currentMonth < 12) renderMes(currentMonth);
+  else renderAnual();
+}
+
+// ── MES ──────────────────────────────────────────────────────
+function renderMes(m) {
+  const main = document.getElementById('main');
+  const r    = calcMes(m);
+  const mes  = state.meses[m];
+
+  main.innerHTML = `
+    <div class="mnav">
+      <h2>${MESES[m]} ${new Date().getFullYear()}</h2>
+      ${m > 0  ? `<button class="btn-nav" onclick="gotoMonth(${m-1})">← ${MESES[m-1]}</button>` : ''}
+      ${m < 11 ? `<button class="btn-nav" onclick="gotoMonth(${m+1})">${MESES[m+1]} →</button>` : ''}
+      <button class="btn-anual" onclick="gotoMonth(12)">Vista anual →</button>
+    </div>
+
+    <div class="copybox">
+      <span>Copiar datos desde:</span>
+      <select id="copysrc">${MESES.map((mn,i) => i!==m ? `<option value="${i}">${mn}</option>` : '').join('')}</select>
+      <button onclick="copyMes(${m})">Copiar gastos y clientes</button>
+      <span style="opacity:.6">Útil para meses similares</span>
+    </div>
+
+    <div class="tabs" id="tabs-${m}">
+      <button class="tab active" onclick="showSub(${m},'gastos',this)">Gastos</button>
+      <button class="tab" onclick="showSub(${m},'clientes',this)">Clientes</button>
+      <button class="tab" onclick="showSub(${m},'socios',this)">Socios</button>
+      <button class="tab" onclick="showSub(${m},'resumen',this)">Resumen y gráficos</button>
+    </div>
+
+    <!-- GASTOS -->
+    <div id="sub-gastos" class="sub active">
+      <div class="card">
+        <h3>Gastos del mes — ${MESES[m]}</h3>
+        <div id="gastos-list"></div>
+        <button class="btn-add" onclick="addGasto(${m})">+ Agregar gasto</button>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Total gastos</div><div class="val cr" id="v-gastosT">${fmt(r.gastosT)}</div></div>
+        <div class="metric"><div class="lbl">Número de gastos</div><div class="val cw" id="v-ngastos">${mes.gastos.length}</div></div>
+      </div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div id="sub-clientes" class="sub">
+      <div class="card">
+        <h3>Clientes activos — ${MESES[m]}</h3>
+        <div id="clientes-list"></div>
+        <button class="btn-add" onclick="addCliente(${m})">+ Agregar cliente</button>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Ingresos brutos</div><div class="val cg" id="v-ingresos">${fmt(r.ingresos)}</div></div>
+        <div class="metric"><div class="lbl">Clientes activos</div><div class="val cb" id="v-nclientes">${mes.clientes.length}</div></div>
+      </div>
+    </div>
+
+    <!-- SOCIOS -->
+    <div id="sub-socios" class="sub">
+      <div class="card">
+        <h3>Configuración de socios — aplica a todos los meses</h3>
+        <div class="frow"><label>Nombre Socio 1</label>
+          <input class="inp-text" id="inp-s1n" value="${state.s1n}" style="max-width:220px"></div>
+        <div class="frow"><label>Nombre Socio 2</label>
+          <input class="inp-text" id="inp-s2n" value="${state.s2n}" style="max-width:220px"></div>
+        <div class="divider"></div>
+        <div class="infobox">Préstamo de <b>${fmt(state.presMonto)}</b> — 8 cuotas fijas de <b id="v-cuota">${fmt(r.cuota)}</b> mensuales.</div>
+        <div class="frow"><label>Monto total del préstamo</label>
+          <input class="inp-num" id="inp-presMonto" data-raw="${state.presMonto}"></div>
+        <div class="frow"><label>Cuota de ${MESES[m]} (1–8, 0 = ya pagado)</label>
+          <input class="inp-sm" id="inp-presMes" type="number" min="0" max="8" value="${mes.presMes}"></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Cuota mensual</div><div class="val cb" id="v-cuotaM">${fmt(r.cuota)}</div></div>
+        <div class="metric"><div class="lbl" id="lbl-s1">Socio 1 recibe</div><div class="val cb" id="v-s1">${fmt(r.s1)}</div></div>
+        <div class="metric"><div class="lbl" id="lbl-s2">Socio 2 recibe</div><div class="val ca" id="v-s2">${fmt(r.s2util+r.s2prest)}</div></div>
+      </div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div id="sub-resumen" class="sub">
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Ingresos brutos</div><div class="val cg" id="r-ing">${fmt(r.ingresos)}</div></div>
+        <div class="metric"><div class="lbl">Total gastos</div><div class="val cr" id="r-gas">${fmt(r.gastosT)}</div></div>
+        <div class="metric"><div class="lbl">Utilidad neta</div><div class="val ${r.empresa>=0?'cv':'cr'}" id="r-emp">${fmt(r.empresa)}</div></div>
+        <div class="metric"><div class="lbl">Margen neto</div><div class="val cb" id="r-mrg">${r.ingresos>0?Math.round(r.empresa/r.ingresos*100)+'%':'0%'}</div></div>
+      </div>
+      <div class="card">
+        <h3>Cascada — de ingresos a utilidad neta</h3>
+        <div class="legend" id="leg-wf"></div>
+        <div class="cw-wrap" style="height:300px"><canvas id="c-wf" role="img" aria-label="Cascada financiera">.</canvas></div>
+        <div class="wfbox ${r.empresa>=0?'pos':'neg'}" id="wfbox">
+          <div>
+            <div class="wfl ${r.empresa>=0?'pos':'neg'}">Utilidad neta mensual — ${MESES[m]}</div>
+            <div class="wfs">Ingresos − ${state.s1n} − Gastos − ${state.s2n}</div>
+          </div>
+          <div class="wfa ${r.empresa>=0?'pos':'neg'}" id="r-wfa">${fmt(r.empresa)}</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Distribución de ingresos</h3>
+        <div class="legend" id="leg-dist"></div>
+        <div class="cw-wrap" style="height:250px"><canvas id="c-dist" role="img" aria-label="Distribución de ingresos">.</canvas></div>
+      </div>
+      <div class="card">
+        <h3>Detalle por socio</h3>
+        <div class="socio-grid" id="socio-cards"></div>
+      </div>
+      <div class="card">
+        <h3>Tabla de distribución</h3>
+        <table id="tabla-dist">
+          <thead><tr><th>Concepto</th><th>Base de cálculo</th><th>%</th><th>Valor</th></tr></thead>
+          <tbody id="tbody-dist"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Gastos por categoría</h3>
+        <div class="cw-wrap" id="gw" style="height:180px"><canvas id="c-gastos" role="img" aria-label="Gastos">.</canvas></div>
+      </div>
+    </div>
+  `;
+
+  // Inicializar listas
+  buildGastos(m);
+  buildClientes(m);
+
+  // Events socios
+  document.getElementById('inp-s1n').addEventListener('input', e => { state.s1n = e.target.value; refresh(m); });
+  document.getElementById('inp-s2n').addEventListener('input', e => { state.s2n = e.target.value; refresh(m); });
+  document.getElementById('inp-presMes').addEventListener('input', e => {
+    state.meses[m].presMes = parseInt(e.target.value) || 0; refresh(m);
+  });
+
+  // Currency input para monto préstamo
+  const elMonto = document.getElementById('inp-presMonto');
+  currencyInput(elMonto, val => { state.presMonto = val || 30000000; refresh(m); });
+
+  setTimeout(() => renderCharts(m), 60);
+}
+
+function showSub(m, id, btn) {
+  document.querySelectorAll('.sub').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('sub-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'resumen') setTimeout(() => renderCharts(m), 60);
+}
+
+// ── LISTAS ───────────────────────────────────────────────────
+function buildGastos(m) {
+  const c = document.getElementById('gastos-list'); if (!c) return;
+  c.innerHTML = '';
+  state.meses[m].gastos.forEach((g, i) => {
+    const d = document.createElement('div'); d.className = 'row-inp';
+    // Nombre
+    const n = document.createElement('input'); n.className = 'inp-text'; n.placeholder = 'Nombre del gasto'; n.value = g.n;
+    n.addEventListener('input', e => { state.meses[m].gastos[i].n = e.target.value; refresh(m); });
+    // Valor
+    const v = document.createElement('input'); v.className = 'inp-num'; v.dataset.raw = g.v;
+    currencyInput(v, val => { state.meses[m].gastos[i].v = val; refresh(m); });
+    // Eliminar
+    const del = document.createElement('button'); del.className = 'btn-del'; del.textContent = '✕';
+    del.onclick = () => { state.meses[m].gastos.splice(i, 1); buildGastos(m); refresh(m); };
+    d.append(n, v, del); c.appendChild(d);
+  });
+  refresh(m);
+}
+
+function buildClientes(m) {
+  const c = document.getElementById('clientes-list'); if (!c) return;
+  c.innerHTML = '';
+  state.meses[m].clientes.forEach((cl, i) => {
+    const d = document.createElement('div'); d.className = 'row-inp';
+    const n = document.createElement('input'); n.className = 'inp-text'; n.placeholder = 'Nombre del cliente'; n.value = cl.n;
+    n.addEventListener('input', e => { state.meses[m].clientes[i].n = e.target.value; refresh(m); });
+    const v = document.createElement('input'); v.className = 'inp-num'; v.dataset.raw = cl.v;
+    currencyInput(v, val => { state.meses[m].clientes[i].v = val; refresh(m); });
+    const del = document.createElement('button'); del.className = 'btn-del'; del.textContent = '✕';
+    del.onclick = () => { state.meses[m].clientes.splice(i, 1); buildClientes(m); refresh(m); };
+    d.append(n, v, del); c.appendChild(d);
+  });
+  refresh(m);
+}
+
+function addGasto(m)   { state.meses[m].gastos.push({n:'',v:0});   buildGastos(m);   refresh(m); }
+function addCliente(m) { state.meses[m].clientes.push({n:'',v:0}); buildClientes(m); refresh(m); }
+
+function copyMes(dest) {
+  const src = parseInt(document.getElementById('copysrc').value);
+  state.meses[dest].gastos   = JSON.parse(JSON.stringify(state.meses[src].gastos));
+  state.meses[dest].clientes = JSON.parse(JSON.stringify(state.meses[src].clientes));
+  buildGastos(dest); buildClientes(dest); refresh(dest);
+  alert(`Datos de ${MESES[src]} copiados a ${MESES[dest]}`);
+}
+
+// ── REFRESH ──────────────────────────────────────────────────
+function upd(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; }
+
+function refresh(m) {
+  const r = calcMes(m);
+  upd('v-gastosT',  fmt(r.gastosT));
+  upd('v-ngastos',  state.meses[m].gastos.length);
+  upd('v-ingresos', fmt(r.ingresos));
+  upd('v-nclientes',state.meses[m].clientes.length);
+  upd('v-cuota',    fmt(r.cuota));
+  upd('v-cuotaM',   fmt(r.cuota));
+  upd('v-s1',       fmt(r.s1));
+  upd('v-s2',       fmt(r.s2util + r.s2prest));
+  upd('lbl-s1',     state.s1n + ' recibe');
+  upd('lbl-s2',     state.s2n + ' recibe');
+  upd('r-ing',      fmt(r.ingresos));
+  upd('r-gas',      fmt(r.gastosT));
+  upd('r-emp',      fmt(r.empresa));
+  upd('r-mrg',      r.ingresos > 0 ? Math.round(r.empresa/r.ingresos*100)+'%' : '0%');
+  upd('r-wfa',      fmt(r.empresa));
+  const wb = document.getElementById('wfbox');
+  if (wb) { wb.className = 'wfbox ' + (r.empresa >= 0 ? 'pos' : 'neg'); }
+  // Tabla
+  const tb = document.getElementById('tbody-dist');
+  if (tb) {
+    tb.innerHTML = `
+      <tr><td>${state.s1n}</td><td>Ingresos brutos</td><td>30%</td><td style="color:#00c8ff;font-weight:600">${fmt(r.s1)}</td></tr>
+      <tr><td>Gastos operativos</td><td>—</td><td>—</td><td style="color:#ff4d6d">${fmt(r.gastosT)}</td></tr>
+      <tr><td>${state.s2n} (utilidad)</td><td>Utilidad neta</td><td>10%</td><td style="color:#ffaa40">${fmt(r.s2util)}</td></tr>
+      <tr><td>${state.s2n} (préstamo)</td><td>Cuota fija</td><td>—</td><td style="color:#a78bfa">${fmt(r.s2prest)}</td></tr>
+      <tr><td>Empresa</td><td>Remanente</td><td>—</td><td style="color:${r.empresa>=0?'#4ade80':'#ff4d6d'}">${fmt(r.empresa)}</td></tr>`;
+  }
+  // Socio cards
+  const sc = document.getElementById('socio-cards');
+  if (sc) {
+    sc.innerHTML = `
+      <div class="scard"><div class="sn">${state.s1n}</div><div class="sv" style="color:#00c8ff">${fmt(r.s1)}</div><span class="badge bb">30% ingresos brutos</span></div>
+      <div class="scard"><div class="sn">${state.s2n}</div><div class="sv" style="color:#ffaa40">${fmt(r.s2util+r.s2prest)}</div>
+        <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:2px">
+          <span class="badge bg">Util: ${fmt(r.s2util)}</span>
+          <span class="badge bp">Prest: ${fmt(r.s2prest)}</span>
+        </div>
+      </div>`;
+  }
+}
+
+// ── CHARTS HELPERS ───────────────────────────────────────────
+const dc = id => { if (charts[id]) { charts[id].destroy(); delete charts[id]; } };
+
+function darkAxes(opts) {
+  ['x','y'].forEach(ax => {
+    if (!opts.scales || !opts.scales[ax]) return;
+    opts.scales[ax].grid = { color: GRID };
+    opts.scales[ax].ticks = { ...(opts.scales[ax].ticks||{}), color: TICK };
+  });
+  return opts;
+}
+
+function mkLegend(id, items) {
+  const el = document.getElementById(id); if (!el) return;
+  el.innerHTML = items.map(it => `<span><i style="background:${it.c}"></i>${it.l}</span>`).join('');
+}
+
+// ── CHARTS MES ───────────────────────────────────────────────
+function renderCharts(m) {
+  const r   = calcMes(m);
+  const s1n = state.s1n, s2n = state.s2n;
+
+  // Waterfall
+  dc('c-wf');
+  const steps = [
+    {l:'Ingresos brutos', v:r.ingresos,  c:COL.ingresos},
+    {l:s1n+' (30%)',      v:-r.s1,       c:COL.s1},
+    {l:'Gastos',          v:-r.gastosT,  c:COL.gastos},
+    {l:s2n+' (10%)',      v:-r.s2util,   c:COL.s2util},
+    {l:s2n+' préstamo',   v:-r.s2prest,  c:COL.s2prest},
+    {l:'Utilidad neta',   v:r.empresa,   c:COL.empresa},
+  ];
+  let run=0; const floats=[], bars=[], bgs=[];
+  steps.forEach((s,i) => {
+    if (i===0 || i===steps.length-1) { floats.push(0); bars.push(Math.max(s.v,0)); }
+    else { floats.push(Math.max(run+s.v, 0)); bars.push(Math.abs(s.v)); }
+    bgs.push(s.c); run += s.v;
+  });
+  mkLegend('leg-wf', steps.map(s => ({l:s.l, c:s.c})));
+  const cwf = document.getElementById('c-wf'); if (!cwf) return;
+  charts['c-wf'] = new Chart(cwf, {type:'bar', data:{labels:steps.map(s=>s.l), datasets:[
+    {data:floats, backgroundColor:'transparent', borderColor:'transparent', borderWidth:0},
+    {data:bars,   backgroundColor:bgs, borderRadius:5, borderSkipped:false}
+  ]}, options: darkAxes({responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{filter:i=>i.datasetIndex===1, callbacks:{label:ctx=>' '+fmt(steps[ctx.dataIndex].v)}}},
+    scales:{x:{stacked:true, ticks:{autoSkip:false, maxRotation:15, font:{size:11}}}, y:{stacked:true, ticks:{callback:v=>'$'+Math.round(v/1000000)+'M'}}}
+  })});
+
+  // Donut distribución
+  dc('c-dist');
+  const di = [
+    {l:s1n+' 30%: '+fmt(r.s1),                       v:r.s1,                  c:COL.s1},
+    {l:'Gastos: '+fmt(r.gastosT),                     v:r.gastosT,             c:COL.gastos},
+    {l:s2n+' 10%: '+fmt(r.s2util),                   v:r.s2util,              c:COL.s2util},
+    {l:s2n+' préstamo: '+fmt(r.s2prest),              v:r.s2prest,             c:COL.s2prest},
+    {l:'Empresa: '+fmt(Math.max(r.empresa,0)),        v:Math.max(r.empresa,0), c:COL.empresa},
+  ];
+  mkLegend('leg-dist', di.map(d=>({l:d.l, c:d.c})));
+  const cdist = document.getElementById('c-dist'); if (!cdist) return;
+  charts['c-dist'] = new Chart(cdist, {type:'doughnut', data:{labels:di.map(d=>d.l), datasets:[{
+    data:di.map(d=>d.v), backgroundColor:di.map(d=>d.c), borderWidth:2, borderColor:'#08090f'
+  }]}, options:{responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}}}});
+
+  // Gastos hbar
+  dc('c-gastos');
+  const gw = document.getElementById('gw');
+  if (gw) gw.style.height = Math.max(state.meses[m].gastos.length*44+60, 160)+'px';
+  const cg = document.getElementById('c-gastos'); if (!cg) return;
+  charts['c-gastos'] = new Chart(cg, {type:'bar',
+    data:{labels:state.meses[m].gastos.map(g=>g.n||'Sin nombre'),
+          datasets:[{data:state.meses[m].gastos.map(g=>g.v), backgroundColor:state.meses[m].gastos.map((_,i)=>PAL[i%PAL.length]), borderRadius:5, borderSkipped:false}]},
+    options:darkAxes({indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed.x)}}},
+      scales:{x:{ticks:{callback:v=>'$'+(v/1000000).toFixed(1)+'M'}}, y:{ticks:{autoSkip:false}}}
+    })});
+}
+
+// ── ANUAL ────────────────────────────────────────────────────
+function renderAnual() {
+  const main = document.getElementById('main');
+  const res  = MESES.map((_,i) => calcMes(i));
+  const totI  = res.reduce((a,r)=>a+r.ingresos,0);
+  const totG  = res.reduce((a,r)=>a+r.gastosT,0);
+  const totS1 = res.reduce((a,r)=>a+r.s1,0);
+  const totS2u= res.reduce((a,r)=>a+r.s2util,0);
+  const totS2p= res.reduce((a,r)=>a+r.s2prest,0);
+  const totE  = res.reduce((a,r)=>a+r.empresa,0);
+  const s1n   = state.s1n, s2n = state.s2n;
+
+  const mRow = (lbl, fn, cls='') =>
+    `<tr${cls?' class="'+cls+'"':''}>
+      <td>${lbl}</td>
+      ${res.map(r=>`<td${fn(r)<0?' class="neg"':''}>${fmt(fn(r))}</td>`).join('')}
+      <td style="font-weight:700">${fmt(res.reduce((a,r)=>a+fn(r),0))}</td>
+    </tr>`;
+
+  main.innerHTML = `
+    <div class="mnav"><h2>Resumen Anual ${new Date().getFullYear()}</h2></div>
+    <div class="gbar"></div>
+    <div class="metrics">
+      <div class="metric"><div class="lbl">Ingresos anuales</div><div class="val cg">${fmt(totI)}</div></div>
+      <div class="metric"><div class="lbl">Gastos anuales</div><div class="val cr">${fmt(totG)}</div></div>
+      <div class="metric"><div class="lbl">Utilidad neta anual</div><div class="val ${totE>=0?'cv':'cr'}">${fmt(totE)}</div></div>
+      <div class="metric"><div class="lbl">Margen neto</div><div class="val cb">${totI>0?Math.round(totE/totI*100)+'%':'0%'}</div></div>
+      <div class="metric"><div class="lbl">${s1n} año</div><div class="val cb">${fmt(totS1)}</div></div>
+      <div class="metric"><div class="lbl">${s2n} año</div><div class="val ca">${fmt(totS2u+totS2p)}</div></div>
+    </div>
+
+    <div class="card" style="overflow-x:auto">
+      <h3>Tabla resumen — todos los meses</h3>
+      <table class="at">
+        <thead><tr><th>Concepto</th>${MESES.map(m=>`<th>${m.slice(0,3)}</th>`).join('')}<th>Total año</th></tr></thead>
+        <tbody>
+          ${mRow('Ingresos brutos',         r=>r.ingresos)}
+          ${mRow(s1n+' (30%)',              r=>-r.s1,      'sr')}
+          ${mRow('Gastos operativos',       r=>-r.gastosT, 'sr')}
+          ${mRow(s2n+' utilidad (10%)',     r=>-r.s2util,  'sr')}
+          ${mRow(s2n+' préstamo',           r=>-r.s2prest, 'sr')}
+          ${mRow('Utilidad neta empresa',   r=>r.empresa,  'tr')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Ingresos vs utilidad neta — todos los meses</h3>
+      <div class="legend" id="leg-a1"></div>
+      <div class="cw-wrap" style="height:300px"><canvas id="c-a1" role="img" aria-label="Ingresos anuales">.</canvas></div>
+    </div>
+    <div class="card">
+      <h3>Distribución anual de ingresos</h3>
+      <div class="legend" id="leg-a2"></div>
+      <div class="cw-wrap" style="height:260px"><canvas id="c-a2" role="img" aria-label="Distribución anual">.</canvas></div>
+    </div>
+    <div class="card">
+      <h3>Utilidad neta por mes</h3>
+      <div class="cw-wrap" style="height:260px"><canvas id="c-a3" role="img" aria-label="Utilidad mensual">.</canvas></div>
+    </div>
+    <div class="card">
+      <h3>Ganancia acumulada en el año</h3>
+      <div class="cw-wrap" style="height:240px"><canvas id="c-a4" role="img" aria-label="Ganancia acumulada">.</canvas></div>
+    </div>`;
+
+  setTimeout(() => renderAnualCharts(res, s1n, s2n), 60);
+}
+
+function renderAnualCharts(res, s1n, s2n) {
+  const totI  = res.reduce((a,r)=>a+r.ingresos,0);
+  const totG  = res.reduce((a,r)=>a+r.gastosT,0);
+  const totS1 = res.reduce((a,r)=>a+r.s1,0);
+  const totS2u= res.reduce((a,r)=>a+r.s2util,0);
+  const totS2p= res.reduce((a,r)=>a+r.s2prest,0);
+  const totE  = res.reduce((a,r)=>a+r.empresa,0);
+  const lbl   = MESES.map(m=>m.slice(0,3));
+
+  dc('c-a1');
+  mkLegend('leg-a1',[{l:'Ingresos brutos',c:COL.ingresos},{l:'Utilidad neta',c:COL.empresa}]);
+  charts['c-a1'] = new Chart(document.getElementById('c-a1'),{type:'bar',
+    data:{labels:lbl, datasets:[
+      {label:'Ingresos brutos', data:res.map(r=>r.ingresos), backgroundColor:COL.ingresos, borderRadius:5},
+      {label:'Utilidad neta',   data:res.map(r=>r.empresa),  backgroundColor:res.map(r=>r.empresa>=0?COL.empresa:'#ff4d6d'), borderRadius:5},
+    ]},
+    options:darkAxes({responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.parsed.y)}}},
+      scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>'$'+Math.round(v/1000000)+'M'}}}})});
+
+  dc('c-a2');
+  const adI=[
+    {l:s1n+': '+fmt(totS1),           v:totS1,                  c:COL.s1},
+    {l:'Gastos: '+fmt(totG),           v:totG,                   c:COL.gastos},
+    {l:s2n+' util: '+fmt(totS2u),     v:totS2u,                 c:COL.s2util},
+    {l:s2n+' prest: '+fmt(totS2p),    v:totS2p,                 c:COL.s2prest},
+    {l:'Empresa: '+fmt(Math.max(totE,0)), v:Math.max(totE,0),   c:COL.empresa},
+  ];
+  mkLegend('leg-a2',adI.map(d=>({l:d.l,c:d.c})));
+  charts['c-a2'] = new Chart(document.getElementById('c-a2'),{type:'doughnut',
+    data:{labels:adI.map(d=>d.l),datasets:[{data:adI.map(d=>d.v),backgroundColor:adI.map(d=>d.c),borderWidth:2,borderColor:'#08090f'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}}}});
+
+  dc('c-a3');
+  charts['c-a3'] = new Chart(document.getElementById('c-a3'),{type:'bar',
+    data:{labels:lbl,datasets:[{label:'Utilidad neta',data:res.map(r=>r.empresa),backgroundColor:res.map(r=>r.empresa>=0?COL.empresa:'#ff4d6d'),borderRadius:6,borderSkipped:false}]},
+    options:darkAxes({responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmt(ctx.parsed.y)}}},
+      scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>'$'+Math.round(v/1000000)+'M'}}}})});
+
+  dc('c-a4');
+  let acum=0; const acums=res.map(r=>{acum+=r.empresa;return Math.round(acum);});
+  charts['c-a4'] = new Chart(document.getElementById('c-a4'),{type:'line',
+    data:{labels:lbl,datasets:[{label:'Acumulado',data:acums,
+      borderColor:COL.ingresos,backgroundColor:'rgba(255,45,155,.08)',fill:true,tension:.35,
+      pointBackgroundColor:acums.map(v=>v>=0?COL.ingresos:'#ff4d6d'),pointRadius:5,pointBorderColor:'#08090f',pointBorderWidth:2}]},
+    options:darkAxes({responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmt(ctx.parsed.y)}}},
+      scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>'$'+Math.round(v/1000000)+'M'}}}})});
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+document.getElementById('fecha').textContent =
+  new Date().toLocaleDateString('es-CO',{year:'numeric',month:'long',day:'numeric'});
+buildSidebar();
+renderMain();
+</script>
+</body>
+</html>
