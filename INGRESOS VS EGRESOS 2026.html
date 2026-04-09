@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Datalytics — Calculadora de Ganancias Anual</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08090f;--bg2:#0e1020;--bg3:#141628;--card:#111327;
+  --border:#1e2240;--text:#e8eaf6;--muted:#6b7280;
+  --pink:#ff2d9b;--orange:#ff6b35;--cyan:#00c8ff;
+  --green:#4ade80;--red:#ff4d6d;--amber:#ffaa40;--purple:#a78bfa;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:#1e2240;border-radius:3px}
+
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.logo-name{font-size:18px;font-weight:700;background:linear-gradient(135deg,#ff2d9b,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hbadge{font-size:11px;padding:3px 9px;border-radius:20px;background:rgba(255,45,155,.15);color:#ff9fd0;border:1px solid rgba(255,45,155,.25)}
+.fecha{font-size:11px;color:var(--muted);margin-left:auto}
+.hbtn{padding:4px 11px;font-size:11px;border-radius:6px;cursor:pointer;font-family:inherit;transition:all .15s}
+.hbtn-cyan{border:1px solid rgba(0,200,255,.3);background:rgba(0,200,255,.08);color:#7dd8f5}
+.hbtn-amber{border:1px solid rgba(255,170,64,.3);background:rgba(255,170,64,.08);color:#ffcc80}
+.hbtn-red{border:1px solid rgba(255,77,109,.3);background:rgba(255,77,109,.08);color:#ff9fd0}
+.save-ok{font-size:11px;color:var(--green);transition:opacity .5s;opacity:0}
+
+.layout{display:flex;min-height:calc(100vh - 53px)}
+.sidebar{width:185px;background:var(--bg2);border-right:1px solid var(--border);padding:10px 0;flex-shrink:0;position:sticky;top:53px;height:calc(100vh - 53px);overflow-y:auto}
+.sidebar .sep{padding:10px 16px 4px;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:#374165;font-weight:600}
+.sidebar button{display:block;width:100%;padding:9px 16px;font-size:13px;border:none;background:transparent;cursor:pointer;text-align:left;color:var(--muted);border-left:3px solid transparent;font-family:inherit;transition:all .15s}
+.sidebar button:hover{background:var(--bg3);color:var(--text)}
+.sidebar button.active{background:rgba(255,45,155,.08);color:#ff9fd0;font-weight:600;border-left:3px solid var(--pink)}
+.main{flex:1;padding:20px;background:var(--bg);overflow-x:hidden}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{font-size:11px;font-weight:600;color:#4a5280;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.7px}
+
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:14px}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px;text-align:center}
+.metric .lbl{font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.metric .val{font-size:17px;font-weight:700;line-height:1.2}
+.cg{background:linear-gradient(135deg,#ff2d9b,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cr{color:var(--red)}.cb{color:var(--cyan)}.ca{color:var(--amber)}.cw{color:var(--text)}.cv{color:var(--green)}
+
+/* ITEM ROW */
+.item-row{display:flex;gap:6px;align-items:center;margin-bottom:7px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:8px 10px;transition:border .15s}
+.item-row.pagado{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.04)}
+.item-row.pendiente{border-color:rgba(255,77,109,.25);background:rgba(255,77,109,.03)}
+.inp-text{flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);background:#0c0e1e;outline:none;font-family:inherit;min-width:0}
+.inp-text:focus{border-color:var(--pink)}
+.inp-num{width:140px;flex-shrink:0;padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);background:#0c0e1e;outline:none;font-family:inherit;text-align:right}
+.inp-num:focus{border-color:var(--pink)}
+.status-toggle{display:flex;border-radius:7px;overflow:hidden;border:1px solid var(--border);flex-shrink:0}
+.status-toggle button{padding:5px 10px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:inherit;transition:all .15s;background:transparent;color:var(--muted)}
+.status-toggle button.active-ok{background:rgba(74,222,128,.2);color:#86efac}
+.status-toggle button.active-pend{background:rgba(255,77,109,.2);color:#fca5a5}
+.btn-del{width:26px;height:26px;flex-shrink:0;border:none;background:none;cursor:pointer;color:var(--red);border-radius:5px;font-size:12px;transition:background .15s}
+.btn-del:hover{background:rgba(255,77,109,.15)}
+.btn-add{padding:6px 13px;font-size:12px;border:1px dashed #2a2f55;border-radius:8px;background:transparent;cursor:pointer;color:var(--muted);margin-top:6px;font-family:inherit;transition:all .15s}
+.btn-add:hover{border-color:var(--pink);color:#ff9fd0;background:rgba(255,45,155,.06)}
+
+/* STATUS SUMMARY */
+.status-bar{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.sbadge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.sbadge-ok{background:rgba(74,222,128,.15);color:#86efac;border:1px solid rgba(74,222,128,.25)}
+.sbadge-pend{background:rgba(255,77,109,.15);color:#fca5a5;border:1px solid rgba(255,77,109,.25)}
+
+.tabs{display:flex;gap:2px;background:var(--bg3);border-radius:8px;padding:3px;margin-bottom:14px}
+.tab{flex:1;padding:7px;font-size:12px;border:none;background:transparent;border-radius:6px;cursor:pointer;color:var(--muted);font-family:inherit;transition:all .15s}
+.tab.active{background:var(--card);color:#ff9fd0}
+.sub{display:none}.sub.active{display:block}
+
+.mnav{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.mnav h2{font-size:17px;font-weight:700;background:linear-gradient(135deg,#ff2d9b,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-right:4px}
+.btn-nav{padding:6px 12px;font-size:12px;border:1px solid var(--border);border-radius:7px;background:var(--bg3);cursor:pointer;color:var(--muted);font-family:inherit;transition:all .15s}
+.btn-nav:hover{border-color:var(--pink);color:#ff9fd0}
+.btn-anual{padding:6px 13px;font-size:12px;font-weight:600;border:none;border-radius:7px;background:linear-gradient(135deg,#ff2d9b,#ff6b35);color:#fff;cursor:pointer;margin-left:auto;font-family:inherit}
+.infobox{background:rgba(0,200,255,.07);border:1px solid rgba(0,200,255,.18);border-radius:8px;padding:9px 13px;font-size:12px;color:#7dd8f5;margin-bottom:12px}
+.frow{display:flex;gap:8px;align-items:center;margin-bottom:9px}
+.frow label{font-size:13px;color:var(--muted);min-width:220px}
+.inp-field{padding:7px 11px;border:1px solid var(--border);border-radius:7px;font-size:13px;color:var(--text);background:#0c0e1e;outline:none;font-family:inherit}
+.inp-field:focus{border-color:var(--pink)}
+.divider{border:none;border-top:1px solid var(--border);margin:12px 0}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.bb{background:rgba(0,200,255,.12);color:#7dd8f5;border:1px solid rgba(0,200,255,.2)}
+.bg2{background:rgba(74,222,128,.1);color:#86efac;border:1px solid rgba(74,222,128,.2)}
+.bp{background:rgba(167,139,250,.12);color:#c4a0ff;border:1px solid rgba(167,139,250,.2)}
+.socio-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.scard{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center}
+.scard .sn{font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px}
+.scard .sv{font-size:20px;font-weight:700;margin-bottom:7px}
+.legend{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:9px}
+.legend span{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.legend i{width:10px;height:10px;border-radius:2px;flex-shrink:0;display:inline-block}
+.cw-wrap{position:relative;width:100%}
+.wfbox{margin-top:12px;padding:13px 16px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+.wfbox.pos{background:rgba(255,45,155,.07);border:1px solid rgba(255,45,155,.18)}
+.wfbox.neg{background:rgba(255,77,109,.07);border:1px solid rgba(255,77,109,.18)}
+.wfl{font-size:13px;font-weight:600}.wfl.pos{color:#ff9fd0}.wfl.neg{color:#ff6b6b}
+.wfs{font-size:11px;margin-top:2px;color:var(--muted)}
+.wfa{font-size:24px;font-weight:700}
+.wfa.pos{background:linear-gradient(135deg,#ff2d9b,#ff8c00);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.wfa.neg{color:var(--red)}
+.copybox{display:flex;align-items:center;gap:8px;margin-bottom:14px;background:rgba(255,170,64,.05);border:1px solid rgba(255,170,64,.15);border-radius:8px;padding:9px 13px;font-size:12px;color:#ffcc80;flex-wrap:wrap}
+.copybox select{padding:5px 9px;border:1px solid rgba(255,170,64,.3);border-radius:6px;font-size:12px;background:#0c0e1e;color:var(--text);outline:none;font-family:inherit}
+.copybox button{padding:5px 13px;font-size:12px;border:none;border-radius:6px;background:linear-gradient(135deg,#ff2d9b,#ff6b35);cursor:pointer;color:#fff;font-weight:600;font-family:inherit}
+table{width:100%;border-collapse:collapse;font-size:13px}
+table th{padding:8px 10px;color:#4a5280;font-weight:500;border-bottom:1px solid var(--border);font-size:11px;text-align:left;text-transform:uppercase;letter-spacing:.4px}
+table td{padding:8px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+table tbody tr:last-child td{font-weight:700;background:rgba(255,45,155,.05);border-top:1px solid rgba(255,45,155,.15)}
+.at{width:100%;border-collapse:collapse;font-size:12px}
+.at th{padding:7px 9px;background:var(--bg3);border:1px solid var(--border);color:#4a5280;text-align:right;white-space:nowrap;font-size:11px}
+.at th:first-child{text-align:left;color:#9ba4c7}
+.at td{padding:6px 9px;border:1px solid var(--border);text-align:right;white-space:nowrap;color:var(--text)}
+.at td:first-child{text-align:left;font-weight:500;color:#9ba4c7}
+.at .tr td{background:rgba(255,45,155,.07);font-weight:700;color:#ff9fd0}
+.at .sr td{background:var(--bg3);color:var(--muted)}
+.at .neg{color:var(--red)}
+.gbar{height:2px;background:linear-gradient(90deg,#ff2d9b,#ff6b35);border-radius:2px;margin-bottom:18px;opacity:.5}
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="32" height="32" viewBox="0 0 80 80" fill="none">
+    <defs>
+      <linearGradient id="lg1" x1="0" y1="80" x2="80" y2="0"><stop offset="0%" stop-color="#ff2d9b"/><stop offset="100%" stop-color="#ff8c00"/></linearGradient>
+      <linearGradient id="lg2" x1="0" y1="0" x2="60" y2="60"><stop offset="0%" stop-color="#00c8ff"/><stop offset="100%" stop-color="#0060ff"/></linearGradient>
+    </defs>
+    <path d="M18 10H38Q62 10 62 40Q62 70 38 70H18Z" fill="url(#lg1)"/>
+    <circle cx="38" cy="40" r="4" fill="url(#lg2)"/>
+    <line x1="38" y1="40" x2="38" y2="21" stroke="url(#lg2)" stroke-width="2.2"/>
+    <circle cx="38" cy="19" r="3.5" fill="url(#lg2)"/>
+    <line x1="38" y1="40" x2="18" y2="30" stroke="#00c8ff" stroke-width="2.2"/>
+    <circle cx="16" cy="28" r="3.5" fill="#00c8ff"/>
+    <line x1="38" y1="40" x2="57" y2="26" stroke="url(#lg2)" stroke-width="2.2"/>
+    <circle cx="59" cy="24" r="3" stroke="#fff" stroke-width="2" fill="none"/>
+    <line x1="38" y1="40" x2="57" y2="54" stroke="url(#lg2)" stroke-width="2.2"/>
+    <circle cx="59" cy="56" r="3" stroke="#fff" stroke-width="2" fill="none"/>
+    <line x1="38" y1="40" x2="23" y2="63" stroke="#00c8ff" stroke-width="2.2"/>
+    <circle cx="21" cy="65" r="3.5" fill="#00c8ff"/>
+  </svg>
+  <span class="logo-name">Datalytics</span>
+  <span class="hbadge">Panel Financiero</span>
+  <span class="fecha" id="fecha"></span>
+  <span class="save-ok" id="save-ok">✓ Guardado</span>
+  <button class="hbtn hbtn-cyan" onclick="exportData()">↓ Exportar respaldo</button>
+  <button class="hbtn hbtn-amber" onclick="document.getElementById('imp-file').click()">↑ Importar respaldo</button>
+  <input type="file" id="imp-file" accept=".json" style="display:none" onchange="importData(event)">
+  <button class="hbtn hbtn-red" onclick="clearData()">✕ Borrar datos</button>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main" id="main"></main>
+</div>
+
+<script>
+// ─── CONSTANTES ───────────────────────────────────────────────
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+               'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const KEY   = 'datalytics_v2';
+const COL   = {ingresos:'#ff2d9b',gastos:'#ff4d6d',s1:'#00c8ff',s2util:'#ffaa40',s2prest:'#a78bfa',empresa:'#4ade80'};
+const PAL   = ['#00c8ff','#ff2d9b','#ffaa40','#a78bfa','#4ade80','#ff6b35','#38bdf8','#f472b6'];
+const GRID  = 'rgba(255,255,255,.04)';
+const TICK  = '#374165';
+let charts  = {};
+let curMes  = 0;
+
+// ─── ESTADO ───────────────────────────────────────────────────
+const mkMes = i => ({
+  gastos:   [{n:'Arriendo oficina',v:2500000,ok:false},{n:'Nomina',v:5000000,ok:false},{n:'Servicios',v:300000,ok:false}],
+  clientes: [{n:'Cliente A',v:3000000,ok:false},{n:'Cliente B',v:2500000,ok:false},{n:'Cliente C',v:1800000,ok:false}],
+  presMes:  i + 1
+});
+
+let state = {
+  s1n: 'Socio 1', s2n: 'Socio 2', presMonto: 30000000,
+  meses: Array.from({length:12}, (_,i) => mkMes(i))
+};
+
+// ─── STORAGE ──────────────────────────────────────────────────
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  const el = document.getElementById('save-ok');
+  if (el) { el.style.opacity = '1'; setTimeout(()=>{ el.style.opacity='0'; }, 2000); }
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.s1n)       state.s1n       = d.s1n;
+    if (d.s2n)       state.s2n       = d.s2n;
+    if (d.presMonto) state.presMonto = d.presMonto;
+    if (d.meses && d.meses.length === 12) {
+      d.meses.forEach((sm, i) => {
+        if (sm.gastos)               state.meses[i].gastos   = sm.gastos.map(g=>({n:g.n||'',v:g.v||0,ok:!!g.ok}));
+        if (sm.clientes)             state.meses[i].clientes = sm.clientes.map(c=>({n:c.n||'',v:c.v||0,ok:!!c.ok}));
+        if (sm.presMes !== undefined) state.meses[i].presMes = sm.presMes;
+      });
+    }
+  } catch(e){}
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({version:'datalytics_v2', fecha:new Date().toLocaleString('es-CO'), ...state}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'datalytics_respaldo_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+function importData(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result);
+      if (!d.version || !d.version.startsWith('datalytics')) { alert('Archivo no válido.'); return; }
+      if (d.s1n)       state.s1n       = d.s1n;
+      if (d.s2n)       state.s2n       = d.s2n;
+      if (d.presMonto) state.presMonto = d.presMonto;
+      if (d.meses && d.meses.length === 12) {
+        d.meses.forEach((sm, i) => {
+          if (sm.gastos)               state.meses[i].gastos   = sm.gastos.map(g=>({n:g.n||'',v:g.v||0,ok:!!g.ok}));
+          if (sm.clientes)             state.meses[i].clientes = sm.clientes.map(c=>({n:c.n||'',v:c.v||0,ok:!!c.ok}));
+          if (sm.presMes !== undefined) state.meses[i].presMes = sm.presMes;
+        });
+      }
+      save(); renderMain();
+      alert('✓ Respaldo importado. Fecha: ' + (d.fecha || '—'));
+    } catch(err) { alert('Error: ' + err.message); }
+    ev.target.value = '';
+  };
+  r.readAsText(file);
+}
+
+function clearData() {
+  if (confirm('¿Borrar todos los datos? Esta acción no se puede deshacer.')) {
+    localStorage.removeItem(KEY);
+    state = { s1n:'Socio 1', s2n:'Socio 2', presMonto:30000000, meses:Array.from({length:12},(_,i)=>mkMes(i)) };
+    renderMain();
+  }
+}
+
+// ─── FORMATO MONEDA ───────────────────────────────────────────
+const fmt    = n => (n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-CO');
+const fmtCur = v => '$' + Math.round(parseFloat(v)||0).toLocaleString('es-CO');
+const parseCur = s => parseFloat(String(s).replace(/[^\d]/g,''))||0;
+
+function makeCurrencyInput(el, onChange) {
+  el.value = fmtCur(el.dataset.raw || 0);
+  el.addEventListener('focus', function(){ const r=parseCur(this.value); this.value = r===0?'':String(r); });
+  el.addEventListener('input', function(){ el.dataset.raw = parseCur(this.value); onChange(parseCur(this.value)); });
+  el.addEventListener('blur',  function(){ const r=parseCur(this.value); el.dataset.raw=r; this.value=fmtCur(r); onChange(r); });
+}
+
+// ─── CÁLCULO ──────────────────────────────────────────────────
+function calcMes(m) {
+  const mes      = state.meses[m];
+  const ingresos = mes.clientes.reduce((a,c)=>a+c.v,0);
+  const gastosT  = mes.gastos.reduce((a,g)=>a+g.v,0);
+  const ingPagado= mes.clientes.filter(c=>c.ok).reduce((a,c)=>a+c.v,0);
+  const gasPagado= mes.gastos.filter(g=>g.ok).reduce((a,g)=>a+g.v,0);
+  const s1       = ingresos*0.30;
+  const utilNeta = ingresos-gastosT-s1;
+  const s2util   = Math.max(utilNeta,0)*0.10;
+  const cuota    = state.presMonto/8;
+  const pm       = Math.min(Math.max(parseInt(mes.presMes)||0,0),8);
+  const s2prest  = (pm>=1&&pm<=8)?cuota:0;
+  const empresa  = utilNeta-s2util-s2prest;
+  return {ingresos,gastosT,ingPagado,gasPagado,s1,utilNeta,s2util,s2prest,empresa,cuota,pm};
+}
+
+// ─── SIDEBAR ──────────────────────────────────────────────────
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = '<div class="sep">Meses</div>';
+  MESES.forEach((m,i) => {
+    const b = document.createElement('button');
+    b.textContent = m; b.onclick = ()=>gotoMonth(i);
+    if (i===curMes) b.classList.add('active');
+    sb.appendChild(b);
+  });
+  const sep = document.createElement('div'); sep.className='sep'; sep.style.marginTop='8px'; sep.textContent='Resumen';
+  sb.appendChild(sep);
+  const ba = document.createElement('button'); ba.textContent='Vista Anual'; ba.onclick=()=>gotoMonth(12);
+  if (curMes===12) ba.classList.add('active');
+  sb.appendChild(ba);
+}
+
+function gotoMonth(m) {
+  curMes = m;
+  document.querySelectorAll('.sidebar button').forEach((b,i)=>b.classList.toggle('active',i===m));
+  renderMain();
+}
+
+function renderMain() { curMes<12 ? renderMes(curMes) : renderAnual(); }
+
+// ─── RENDER MES ───────────────────────────────────────────────
+function renderMes(m) {
+  const r = calcMes(m);
+  const mes = state.meses[m];
+  document.getElementById('main').innerHTML = `
+    <div class="mnav">
+      <h2>${MESES[m]} ${new Date().getFullYear()}</h2>
+      ${m>0?`<button class="btn-nav" onclick="gotoMonth(${m-1})">← ${MESES[m-1]}</button>`:''}
+      ${m<11?`<button class="btn-nav" onclick="gotoMonth(${m+1})">${MESES[m+1]} →</button>`:''}
+      <button class="btn-anual" onclick="gotoMonth(12)">Vista anual →</button>
+    </div>
+    <div class="copybox">
+      <span>Copiar datos desde:</span>
+      <select id="copysrc">${MESES.map((mn,i)=>i!==m?`<option value="${i}">${mn}</option>`:'').join('')}</select>
+      <button onclick="copyMes(${m})">Copiar gastos y clientes</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tb-gastos"   onclick="showSub('gastos',this)">Gastos</button>
+      <button class="tab"        id="tb-clientes" onclick="showSub('clientes',this)">Clientes</button>
+      <button class="tab"        id="tb-socios"   onclick="showSub('socios',this)">Socios</button>
+      <button class="tab"        id="tb-resumen"  onclick="showSub('resumen',this)">Resumen y gráficos</button>
+    </div>
+
+    <!-- GASTOS -->
+    <div id="sub-gastos" class="sub active">
+      <div class="card">
+        <h3>Gastos del mes — ${MESES[m]}</h3>
+        <div id="gastos-list"></div>
+        <button class="btn-add" onclick="addGasto(${m})">+ Agregar gasto</button>
+        <div class="status-bar" id="status-gastos"></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Total gastos</div><div class="val cr" id="v-gastosT">${fmt(r.gastosT)}</div></div>
+        <div class="metric"><div class="lbl">Pagados</div><div class="val cv" id="v-gasPag">${fmt(r.gasPagado)}</div></div>
+        <div class="metric"><div class="lbl">Pendientes</div><div class="val cr" id="v-gasPend">${fmt(r.gastosT-r.gasPagado)}</div></div>
+      </div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div id="sub-clientes" class="sub">
+      <div class="card">
+        <h3>Clientes activos — ${MESES[m]}</h3>
+        <div id="clientes-list"></div>
+        <button class="btn-add" onclick="addCliente(${m})">+ Agregar cliente</button>
+        <div class="status-bar" id="status-clientes"></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Ingresos totales</div><div class="val cg" id="v-ingresos">${fmt(r.ingresos)}</div></div>
+        <div class="metric"><div class="lbl">Cobrado</div><div class="val cv" id="v-ingPag">${fmt(r.ingPagado)}</div></div>
+        <div class="metric"><div class="lbl">Por cobrar</div><div class="val ca" id="v-ingPend">${fmt(r.ingresos-r.ingPagado)}</div></div>
+      </div>
+    </div>
+
+    <!-- SOCIOS -->
+    <div id="sub-socios" class="sub">
+      <div class="card">
+        <h3>Configuración de socios — aplica a todos los meses</h3>
+        <div class="frow"><label>Nombre Socio 1</label><input class="inp-field" id="inp-s1n" value="${state.s1n}" style="max-width:220px"></div>
+        <div class="frow"><label>Nombre Socio 2</label><input class="inp-field" id="inp-s2n" value="${state.s2n}" style="max-width:220px"></div>
+        <div class="divider"></div>
+        <div class="infobox">Préstamo de <b>${fmt(state.presMonto)}</b> — 8 cuotas fijas de <b id="v-cuota">${fmt(r.cuota)}</b> mensuales.</div>
+        <div class="frow"><label>Monto total del préstamo</label><input class="inp-field inp-num" id="inp-pMonto" data-raw="${state.presMonto}" style="max-width:200px"></div>
+        <div class="frow"><label>Cuota de ${MESES[m]} (1–8, 0 = ya pagado)</label><input class="inp-field" id="inp-pMes" type="number" min="0" max="8" value="${mes.presMes}" style="width:80px"></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Cuota mensual</div><div class="val cb" id="v-cuotaM">${fmt(r.cuota)}</div></div>
+        <div class="metric"><div class="lbl" id="lbl-s1">${state.s1n} recibe</div><div class="val cb" id="v-s1">${fmt(r.s1)}</div></div>
+        <div class="metric"><div class="lbl" id="lbl-s2">${state.s2n} recibe</div><div class="val ca" id="v-s2">${fmt(r.s2util+r.s2prest)}</div></div>
+      </div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div id="sub-resumen" class="sub">
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Ingresos brutos</div><div class="val cg" id="r-ing">${fmt(r.ingresos)}</div></div>
+        <div class="metric"><div class="lbl">Total gastos</div><div class="val cr" id="r-gas">${fmt(r.gastosT)}</div></div>
+        <div class="metric"><div class="lbl">Utilidad neta</div><div class="val ${r.empresa>=0?'cv':'cr'}" id="r-emp">${fmt(r.empresa)}</div></div>
+        <div class="metric"><div class="lbl">Margen neto</div><div class="val cb" id="r-mrg">${r.ingresos>0?Math.round(r.empresa/r.ingresos*100)+'%':'0%'}</div></div>
+      </div>
+      <div class="card">
+        <h3>Cascada — de ingresos a utilidad neta</h3>
+        <div class="legend" id="leg-wf"></div>
+        <div class="cw-wrap" style="height:300px"><canvas id="c-wf" role="img" aria-label="Cascada financiera">.</canvas></div>
+        <div class="wfbox ${r.empresa>=0?'pos':'neg'}" id="wfbox">
+          <div>
+            <div class="wfl ${r.empresa>=0?'pos':'neg'}">Utilidad neta mensual — ${MESES[m]}</div>
+            <div class="wfs">Ingresos − ${state.s1n} − Gastos − ${state.s2n}</div>
+          </div>
+          <div class="wfa ${r.empresa>=0?'pos':'neg'}" id="r-wfa">${fmt(r.empresa)}</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Distribución de ingresos</h3>
+        <div class="legend" id="leg-dist"></div>
+        <div class="cw-wrap" style="height:250px"><canvas id="c-dist" role="img" aria-label="Distribución">.</canvas></div>
+      </div>
+      <div class="card">
+        <h3>Detalle por socio</h3>
+        <div class="socio-grid" id="socio-cards"></div>
+      </div>
+      <div class="card">
+        <h3>Tabla de distribución</h3>
+        <table><thead><tr><th>Concepto</th><th>Base</th><th>%</th><th>Valor</th></tr></thead>
+        <tbody id="tbody-dist"></tbody></table>
+      </div>
+      <div class="card">
+        <h3>Gastos por categoría</h3>
+        <div class="cw-wrap" id="gw" style="height:180px"><canvas id="c-gastos" role="img" aria-label="Gastos">.</canvas></div>
+      </div>
+    </div>`;
+
+  buildGastos(m);
+  buildClientes(m);
+
+  // Socios events
+  document.getElementById('inp-s1n').addEventListener('input', e=>{ state.s1n=e.target.value; refresh(m); save(); });
+  document.getElementById('inp-s2n').addEventListener('input', e=>{ state.s2n=e.target.value; refresh(m); save(); });
+  document.getElementById('inp-pMes').addEventListener('input', e=>{ state.meses[m].presMes=parseInt(e.target.value)||0; refresh(m); save(); });
+  makeCurrencyInput(document.getElementById('inp-pMonto'), val=>{ state.presMonto=val||30000000; refresh(m); save(); });
+}
+
+function showSub(id, btn) {
+  document.querySelectorAll('.sub').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sub-'+id).classList.add('active');
+  btn.classList.add('active');
+  if (id==='resumen') setTimeout(()=>renderCharts(curMes), 60);
+}
+
+// ─── LISTAS ───────────────────────────────────────────────────
+function buildGastos(m) {
+  const c = document.getElementById('gastos-list'); if (!c) return;
+  c.innerHTML = '';
+  state.meses[m].gastos.forEach((g, i) => {
+    const row = document.createElement('div');
+    row.className = 'item-row ' + (g.ok ? 'pagado' : 'pendiente');
+
+    // Nombre
+    const nm = document.createElement('input'); nm.className='inp-text'; nm.placeholder='Nombre del gasto'; nm.value=g.n;
+    nm.addEventListener('input', e=>{ state.meses[m].gastos[i].n=e.target.value; refreshStatus(m); save(); });
+
+    // Valor
+    const vl = document.createElement('input'); vl.className='inp-num'; vl.dataset.raw=g.v;
+    makeCurrencyInput(vl, val=>{ state.meses[m].gastos[i].v=val; refresh(m); save(); });
+
+    // Toggle estado
+    const tg = document.createElement('div'); tg.className='status-toggle';
+    const bOk = document.createElement('button'); bOk.textContent='✓ Pagado';
+    bOk.className = g.ok ? 'active-ok' : '';
+    const bPd = document.createElement('button'); bPd.textContent='Pendiente';
+    bPd.className = !g.ok ? 'active-pend' : '';
+    bOk.onclick = ()=>{ state.meses[m].gastos[i].ok=true;  bOk.className='active-ok'; bPd.className=''; row.className='item-row pagado'; refreshStatus(m); save(); };
+    bPd.onclick = ()=>{ state.meses[m].gastos[i].ok=false; bPd.className='active-pend'; bOk.className=''; row.className='item-row pendiente'; refreshStatus(m); save(); };
+    tg.append(bOk, bPd);
+
+    // Eliminar
+    const dl = document.createElement('button'); dl.className='btn-del'; dl.textContent='✕';
+    dl.onclick = ()=>{ state.meses[m].gastos.splice(i,1); buildGastos(m); refresh(m); save(); };
+
+    row.append(nm, vl, tg, dl); c.appendChild(row);
+  });
+  refreshStatus(m);
+}
+
+function buildClientes(m) {
+  const c = document.getElementById('clientes-list'); if (!c) return;
+  c.innerHTML = '';
+  state.meses[m].clientes.forEach((cl, i) => {
+    const row = document.createElement('div');
+    row.className = 'item-row ' + (cl.ok ? 'pagado' : 'pendiente');
+
+    const nm = document.createElement('input'); nm.className='inp-text'; nm.placeholder='Nombre del cliente'; nm.value=cl.n;
+    nm.addEventListener('input', e=>{ state.meses[m].clientes[i].n=e.target.value; refreshStatus(m); save(); });
+
+    const vl = document.createElement('input'); vl.className='inp-num'; vl.dataset.raw=cl.v;
+    makeCurrencyInput(vl, val=>{ state.meses[m].clientes[i].v=val; refresh(m); save(); });
+
+    const tg = document.createElement('div'); tg.className='status-toggle';
+    const bOk = document.createElement('button'); bOk.textContent='✓ Pagó';
+    bOk.className = cl.ok ? 'active-ok' : '';
+    const bPd = document.createElement('button'); bPd.textContent='Pendiente';
+    bPd.className = !cl.ok ? 'active-pend' : '';
+    bOk.onclick = ()=>{ state.meses[m].clientes[i].ok=true;  bOk.className='active-ok'; bPd.className=''; row.className='item-row pagado'; refreshStatus(m); save(); };
+    bPd.onclick = ()=>{ state.meses[m].clientes[i].ok=false; bPd.className='active-pend'; bOk.className=''; row.className='item-row pendiente'; refreshStatus(m); save(); };
+    tg.append(bOk, bPd);
+
+    const dl = document.createElement('button'); dl.className='btn-del'; dl.textContent='✕';
+    dl.onclick = ()=>{ state.meses[m].clientes.splice(i,1); buildClientes(m); refresh(m); save(); };
+
+    row.append(nm, vl, tg, dl); c.appendChild(row);
+  });
+  refreshStatus(m);
+}
+
+function addGasto(m)   { state.meses[m].gastos.push({n:'',v:0,ok:false});   buildGastos(m);   refresh(m); save(); }
+function addCliente(m) { state.meses[m].clientes.push({n:'',v:0,ok:false}); buildClientes(m); refresh(m); save(); }
+
+function copyMes(dest) {
+  const src = parseInt(document.getElementById('copysrc').value);
+  state.meses[dest].gastos   = JSON.parse(JSON.stringify(state.meses[src].gastos));
+  state.meses[dest].clientes = JSON.parse(JSON.stringify(state.meses[src].clientes));
+  buildGastos(dest); buildClientes(dest); refresh(dest); save();
+  alert('Datos de ' + MESES[src] + ' copiados a ' + MESES[dest]);
+}
+
+// ─── REFRESH ──────────────────────────────────────────────────
+function upd(id, val) { const el=document.getElementById(id); if(el) el.textContent=val; }
+
+function refreshStatus(m) {
+  const r = calcMes(m);
+  // Gastos status bar
+  const sg = document.getElementById('status-gastos');
+  if (sg) {
+    const gPag = state.meses[m].gastos.filter(g=>g.ok).length;
+    const gPend= state.meses[m].gastos.length - gPag;
+    sg.innerHTML = `<span class="sbadge sbadge-ok">✓ Pagados: ${gPag} (${fmt(r.gasPagado)})</span>
+                    <span class="sbadge sbadge-pend">⏳ Pendientes: ${gPend} (${fmt(r.gastosT-r.gasPagado)})</span>`;
+  }
+  const sc = document.getElementById('status-clientes');
+  if (sc) {
+    const cPag = state.meses[m].clientes.filter(c=>c.ok).length;
+    const cPend= state.meses[m].clientes.length - cPag;
+    sc.innerHTML = `<span class="sbadge sbadge-ok">✓ Pagaron: ${cPag} (${fmt(r.ingPagado)})</span>
+                    <span class="sbadge sbadge-pend">⏳ Pendientes: ${cPend} (${fmt(r.ingresos-r.ingPagado)})</span>`;
+  }
+  upd('v-gasPag',  fmt(r.gasPagado));
+  upd('v-gasPend', fmt(r.gastosT - r.gasPagado));
+  upd('v-ingPag',  fmt(r.ingPagado));
+  upd('v-ingPend', fmt(r.ingresos - r.ingPagado));
+}
+
+function refresh(m) {
+  const r = calcMes(m);
+  upd('v-gastosT', fmt(r.gastosT));
+  upd('v-ingresos',fmt(r.ingresos));
+  upd('v-cuota',   fmt(r.cuota));
+  upd('v-cuotaM',  fmt(r.cuota));
+  upd('v-s1',      fmt(r.s1));
+  upd('v-s2',      fmt(r.s2util+r.s2prest));
+  upd('lbl-s1',    state.s1n+' recibe');
+  upd('lbl-s2',    state.s2n+' recibe');
+  upd('r-ing',     fmt(r.ingresos));
+  upd('r-gas',     fmt(r.gastosT));
+  upd('r-emp',     fmt(r.empresa));
+  upd('r-mrg',     r.ingresos>0?Math.round(r.empresa/r.ingresos*100)+'%':'0%');
+  upd('r-wfa',     fmt(r.empresa));
+  const wb=document.getElementById('wfbox');
+  if(wb) wb.className='wfbox '+(r.empresa>=0?'pos':'neg');
+  const tb=document.getElementById('tbody-dist');
+  if(tb) tb.innerHTML=`
+    <tr><td>${state.s1n}</td><td>Ingresos brutos</td><td>30%</td><td style="color:#00c8ff;font-weight:600">${fmt(r.s1)}</td></tr>
+    <tr><td>Gastos operativos</td><td>—</td><td>—</td><td style="color:#ff4d6d">${fmt(r.gastosT)}</td></tr>
+    <tr><td>${state.s2n} (utilidad)</td><td>Utilidad neta</td><td>10%</td><td style="color:#ffaa40">${fmt(r.s2util)}</td></tr>
+    <tr><td>${state.s2n} (préstamo)</td><td>Cuota fija</td><td>—</td><td style="color:#a78bfa">${fmt(r.s2prest)}</td></tr>
+    <tr><td>Empresa</td><td>Remanente</td><td>—</td><td style="color:${r.empresa>=0?'#4ade80':'#ff4d6d'}">${fmt(r.empresa)}</td></tr>`;
+  const sc=document.getElementById('socio-cards');
+  if(sc) sc.innerHTML=`
+    <div class="scard"><div class="sn">${state.s1n}</div><div class="sv" style="color:#00c8ff">${fmt(r.s1)}</div><span class="badge bb">30% ingresos brutos</span></div>
+    <div class="scard"><div class="sn">${state.s2n}</div><div class="sv" style="color:#ffaa40">${fmt(r.s2util+r.s2prest)}</div>
+      <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:2px">
+        <span class="badge bg2">Util: ${fmt(r.s2util)}</span>
+        <span class="badge bp">Prest: ${fmt(r.s2prest)}</span>
+      </div></div>`;
+  refreshStatus(m);
+}
+
+// ─── CHARTS ───────────────────────────────────────────────────
+const dc = id => { if(charts[id]){ charts[id].destroy(); delete charts[id]; } };
+
+function darkAxes(o) {
+  ['x','y'].forEach(ax=>{
+    if(!o.scales||!o.scales[ax]) return;
+    o.scales[ax].grid={color:GRID};
+    o.scales[ax].ticks={...(o.scales[ax].ticks||{}),color:TICK};
+  });
+  return o;
+}
+
+function mkLeg(id,items){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML=items.map(it=>`<span><i style="background:${it.c}"></i>${it.l}</span>`).join('');
+}
+
+function renderCharts(m) {
+  const r=calcMes(m), s1n=state.s1n, s2n=state.s2n;
+
+  dc('c-wf');
+  const steps=[
+    {l:'Ingresos brutos',v:r.ingresos,  c:COL.ingresos},
+    {l:s1n+' (30%)',     v:-r.s1,       c:COL.s1},
+    {l:'Gastos',         v:-r.gastosT,  c:COL.gastos},
+    {l:s2n+' (10%)',     v:-r.s2util,   c:COL.s2util},
+    {l:s2n+' préstamo',  v:-r.s2prest,  c:COL.s2prest},
+    {l:'Utilidad neta',  v:r.empresa,   c:COL.empresa},
+  ];
+  let run=0; const fl=[],br=[],bg=[];
+  steps.forEach((s,i)=>{ if(i===0||i===steps.length-1){fl.push(0);br.push(Math.max(s.v,0));}else{fl.push(Math.max(run+s.v,0));br.push(Math.abs(s.v));} bg.push(s.c); run+=s.v; });
+  mkLeg('leg-wf',steps.map(s=>({l:s.l,c:s.c})));
+  const cwf=document.getElementById('c-wf');if(!cwf)return;
+  charts['c-wf']=new Chart(cwf,{type:'bar',data:{labels:steps.map(s=>s.l),datasets:[
+    {data:fl,backgroundColor:'transparent',borderColor:'transparent',borderWidth:0},
+    {data:br,backgroundColor:bg,borderRadius:5,borderSkipped:false}
+  ]},options:darkAxes({responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{filter:i=>i.datasetIndex===1,callbacks:{label:ctx=>' '+fmt(steps[ctx.dataIndex].v)}}},
+    scales:{x:{stacked:true,ticks:{autoSkip:false,maxRotation:15,font:{size:11}}},y:{stacked:true,ticks:{callback:v=>'$'+Math.round(v/1000000)+'M'}}}})});
+
+  dc('c-dist');
+  const di=[
+    {l:s1n+' 30%: '+fmt(r.s1),                      v:r.s1,                 c:COL.s1},
+    {l:'Gastos: '+fmt(r.gastosT),                    v:r.gastosT,            c:COL.gastos},
+    {l:s2n+' 10%: '+fmt(r.s2util),                  v:r.s2util,             c:COL.s2util},
+    {l:s2n+' prest: '+fmt(r.s2prest),               v:r.s2prest,            c:COL.s2prest},
+    {l:'Empresa: '+fmt(Math.max(r.empresa,0)),       v:Math.max(r.empresa,0),c:COL.empresa},
+  ];
+  mkLeg('leg-dist',di.map(d=>({l:d.l,c:d.c})));
+  const cdist=document.getElementById('c-dist');if(!cdist)return;
+  charts['c-dist']=new Chart(cdist,{type:'doughnut',data:{labels:di.map(d=>d.l),datasets:[{data:di.map(d=>d.v),backgroundColor:di.map(d=>d.c),borderWidth:2,borderColor:'#08090f'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}}}});
+
+  dc('c-gastos');
+  const gw=document.getElementById('gw');
+  if(gw) gw.style.height=Math.max(state.meses[m].gastos.length*44+60,160)+'px';
+  const cg=document.getElementById('c-gastos');if(!cg)return;
+  charts['c-gastos']=new Chart(cg,{type:'bar',data:{labels:state.meses[m].gastos.map(g=>g.n||'Sin nombre'),datasets:[{data:state.meses[m].gastos.map(g=>g.v),backgroundColor:state.meses[m].gastos.map((_,i)=>PAL[i%PAL.length]),borderRadius:5,borderSkipped:false}]},options:darkAxes({indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed.x)}}},scales:{x:{ticks:{callback:v=>'$'+(v/1000000).toFixed(1)+'M'}},y:{ticks:{autoSkip:false}}}})});
+}
+
+// ─── VISTA ANUAL ──────────────────────────────────────────────
+function renderAnual() {
+  const res=MESES.map((_,i)=>calcMes(i));
+  const totI=res.reduce((a,r)=>a+r.ingresos,0), totG=res.reduce((a,r)=>a+r.gastosT,0);
+  const totS1=res.reduce((a,r)=>a+r.s1,0), totS2u=res.reduce((a,r)=>a+r.s2util,0);
+  const totS2p=res.reduce((a,r)=>a+r.s2prest,0), totE=res.reduce((a,r)=>a+r.empresa,0);
+  const s1n=state.s1n, s2n=state.s2n;
+  const mRow=(lbl,fn,cls='')=>`<tr${cls?' class="'+cls+'"':''}><td>${lbl}</td>${res.map(r=>`<td${fn(r)<0?' class="neg"':''}>${fmt(fn(r))}</td>`).join('')}<td style="font-weight:700">${fmt(res.reduce((a,r)=>a+fn(r),0))}</td></tr>`;
+
+  document.getElementById('main').innerHTML=`
+    <div class="mnav"><h2>Resumen Anual ${new Date().getFullYear()}</h2></div>
+    <div class="gbar"></div>
+    <div class="metrics">
+      <div class="metric"><div class="lbl">Ingresos anuales</div><div class="val cg">${fmt(totI)}</div></div>
+      <div class="metric"><div class="lbl">Gastos anuales</div><div class="val cr">${fmt(totG)}</div></div>
+      <div class="metric"><div class="lbl">Utilidad neta anual</div><div class="val ${totE>=0?'cv':'cr'}">${fmt(totE)}</div></div>
+      <div class="metric"><div class="lbl">Margen neto</div><div class="val cb">${totI>0?Math.round(totE/totI*100)+'%':'0%'}</div></div>
+      <div class="metric"><div class="lbl">${s1n} año</div><div class="val cb">${fmt(totS1)}</div></div>
+      <div class="metric"><div class="lbl">${s2n} año</div><div class="val ca">${fmt(totS2u+totS2p)}</div></div>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <h3>Tabla resumen — todos los meses</h3>
+      <table class="at"><thead><tr><th>Concepto</th>${MESES.map(m=>`<th>${m.slice(0,3)}</th>`).join('')}<th>Total año</th></tr></thead>
+      <tbody>
+        ${mRow('Ingresos brutos',r=>r.ingresos)}
+        ${mRow(s1n+' (30%)',r=>-r.s1,'sr')}
+        ${mRow('Gastos operativos',r=>-r.gastosT,'sr')}
+        ${mRow(s2n+' utilidad (10%)',r=>-r.s2util,'sr')}
+        ${mRow(s2n+' préstamo',r=>-r.s2prest,'sr')}
+        ${mRow('Utilidad neta empresa',r=>r.empresa,'tr')}
+      </tbody></table>
+    </div>
+    <div class="card"><h3>Ingresos vs utilidad neta</h3>
+      <div class="legend" id="leg-a1"></div>
+      <div class="cw-wrap" style="height:300px"><canvas id="c-a1" role="img" aria-label="Ingresos anuales">.</canvas></div>
+    </div>
+    <div class="card"><h3>Distribución anual de ingresos</h3>
+      <div class="legend" id="leg-a2"></div>
+      <div class="cw-wrap" style="height:260px"><canvas id="c-a2" role="img" aria-label="Distribución anual">.</canvas></div>
+    </div>
+    <div class="card"><h3>Utilidad neta por mes</h3>
+      <div class="cw-wrap" style="height:260px"><canvas id="c-a3" role="img" aria-label="Utilidad mensual">.</canvas></div>
+    </div>
+    <div class="card"><h3>Ganancia acumulada en el año</h3>
+      <div class="cw-wrap" style="height:240px"><canvas id="c-a4" role="img" aria-label="Acumulado">.</canvas></div>
+    </div>`;
+
+  setTimeout(()=>{
+    const lbl=MESES.map(m=>m.slice(0,3));
+    dc('c-a1'); mkLeg('leg-a1',[{l:'Ingresos brutos',c:COL.ingresos},{l:'Utilidad neta',c:COL.empresa}]);
+    charts['c-a1']=new Chart(document.getElementById('c-a1'),{type:'bar',data:{labels:lbl,datasets:[
+      {label:'Ingresos brutos',data:res.map(r=>r.ingresos),backgroundColor:COL.ingresos,borderRadius:5},
+      {label:'Utilidad neta',data:res.map(r=>r.empresa),backgroundColor:res.map(r=>r.empresa>=0?COL.empresa:'#ff4d6d'),borderRadius:5}
+    ]},options:darkAxes({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.parsed.y)}}},scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>'$'+Math.round(v/1000000)+'M'}}}})});
+
+    dc('c-a2');
+    const adI=[{l:s1n+': '+fmt(totS1),v:totS1,c:COL.s1},{l:'Gastos: '+fmt(totG),v:totG,c:COL.gastos},{l:s2n+' util: '+fmt(totS2u),v:totS2u,c:COL.s2util},{l:s2n+' prest: '+fmt(totS2p),v:totS2p,c:COL.s2prest},{l:'Empresa: '+fmt(Math.max(totE,0)),v:Math.max(totE,0),c:COL.empresa}];
+    mkLeg('leg-a2',adI.map(d=>({l:d.l,c:d.c})));
+    charts['c-a2']=new Chart(document.getElementById('c-a2'),{type:'doughnut',data:{labels:adI.map(d=>d.l),datasets:[{data:adI.map(d=>d.v),backgroundColor:adI.map(d=>d.c),borderWidth:2,borderColor:'#08090f'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)}}}}});
+
+    dc('c-a3');
+    charts['c-a3']=new Chart(document.getElementById('c-a3'),{type:'bar',data:{labels:lbl,datasets:[{label:'Utilidad neta',data:res.map(r=>r.empresa),backgroundColor:res.map(r=>r.empresa>=0?COL.empresa:'#ff4d6d'),borderRadius:6,borderSkipped:false}]},options:darkAxes({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmt(ctx.parsed.y)}}},scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>'$'+Math.round(v/1000000)+'M'}}}})});
+
+    dc('c-a4');
+    let acum=0; const acums=res.map(r=>{acum+=r.empresa;return Math.round(acum);});
+    charts['c-a4']=new Chart(document.getElementById('c-a4'),{type:'line',data:{labels:lbl,datasets:[{label:'Acumulado',data:acums,borderColor:COL.ingresos,backgroundColor:'rgba(255,45,155,.08)',fill:true,tension:.35,pointBackgroundColor:acums.map(v=>v>=0?COL.ingresos:'#ff4d6d'),pointRadius:5,pointBorderColor:'#08090f',pointBorderWidth:2}]},options:darkAxes({responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmt(ctx.parsed.y)}}},scales:{x:{ticks:{autoSkip:false}},y:{ticks:{callback:v=>'$'+Math.round(v/1000000)+'M'}}}})});
+  }, 60);
+}
+
+// ─── INICIO ───────────────────────────────────────────────────
+document.getElementById('fecha').textContent = new Date().toLocaleDateString('es-CO',{year:'numeric',month:'long',day:'numeric'});
+load();
+buildSidebar();
+renderMain();
+</script>
+</body>
+</html>
